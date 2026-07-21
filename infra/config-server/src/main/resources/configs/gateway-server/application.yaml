@@ -8,7 +8,32 @@ spring:
         locator:
           enabled: false
       routes:
-        - id: main-service
-          uri: lb://main-service
+        # Specific routes first - Spring Cloud Gateway takes the first matching predicate.
+        - id: event-service-admin
+          uri: lb://event-service
           predicates:
-            - Path=/users/**,/admin/**,/events/**,/categories/**,/compilations/**
+            - Path=/admin/events/**,/events/**
+        - id: request-service-event-scoped
+          uri: lb://request-service
+          predicates:
+            - Path=/users/*/events/*/requests
+        - id: event-service-user-scoped
+          uri: lb://event-service
+          predicates:
+            - Path=/users/*/events/**
+        - id: request-service
+          uri: lb://request-service
+          predicates:
+            - Path=/users/*/requests/**
+        - id: feature-service
+          uri: lb://feature-service
+          predicates:
+            - Path=/admin/categories/**,/categories/**,/admin/compilations/**,/compilations/**
+        - id: user-service-subscriptions
+          uri: lb://user-service
+          predicates:
+            - Path=/users/*/subscriptions/**
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/admin/users/**,/users/**

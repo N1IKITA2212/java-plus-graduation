@@ -11,7 +11,15 @@
 
     <artifactId>core</artifactId>
     <modules>
-        <module>main-service</module>
+        <module>common</module>
+        <module>user-client</module>
+        <module>event-client</module>
+        <module>request-client</module>
+        <module>feature-client</module>
+        <module>user-service</module>
+        <module>event-service</module>
+        <module>feature-service</module>
+        <module>request-service</module>
     </modules>
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
