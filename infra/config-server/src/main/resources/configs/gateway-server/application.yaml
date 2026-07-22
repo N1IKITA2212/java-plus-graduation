@@ -13,6 +13,8 @@ spring:
           uri: lb://event-service
           predicates:
             - Path=/admin/events/**,/events/**
+        # Must stay above event-service-user-scoped: its /users/*/events/** predicate
+        # would otherwise also match this path and swallow it first.
         - id: request-service-event-scoped
           uri: lb://request-service
           predicates:

@@ -13,8 +13,8 @@ spring:
       mode: always
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://feature-db:5432/feature_db
-    username: feature_db
+    url: jdbc:postgresql://category-db:5432/category_db
+    username: category_db
     password: 12345
 
 feign:

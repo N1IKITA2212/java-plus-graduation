@@ -8,6 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.practicum.category.client.CategoryClient;
+import ru.practicum.category.dto.CategoryDto;
 import ru.practicum.common.exception.BadRequestException;
 import ru.practicum.common.exception.ConflictException;
 import ru.practicum.common.exception.NotFoundException;
@@ -17,8 +19,6 @@ import ru.practicum.event.mapper.EventMapper;
 import ru.practicum.event.model.Event;
 import ru.practicum.event.model.EventState;
 import ru.practicum.event.repository.EventRepository;
-import ru.practicum.feature.client.FeatureClient;
-import ru.practicum.feature.dto.CategoryDto;
 import ru.practicum.request.client.RequestClient;
 import ru.practicum.stats.client.StatsClient;
 import ru.practicum.stats.dto.StatRequestDto;
@@ -42,7 +42,7 @@ public class EventServiceImpl implements EventService {
     private final EventMapper eventMapper;
     private final StatsClient statsClient;
     private final UserClient userClient;
-    private final FeatureClient featureClient;
+    private final CategoryClient categoryClient;
     private final RequestClient requestClient;
 
     @Value("${app.name}")
@@ -159,9 +159,9 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    @Transactional(readOnly = false)
+    @Transactional
     public EventFullDto createEvent(Long userId, NewEventDto newEventDto) {
-        if (!featureClient.existsCategory(newEventDto.getCategory())) {
+        if (!categoryClient.existsCategory(newEventDto.getCategory())) {
             throw new NotFoundException("Category with id " + newEventDto.getCategory() + " not found");
         }
 
@@ -195,7 +195,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    @Transactional(readOnly = false)
+    @Transactional
     public EventFullDto updateEvent(Long eventId, UpdateEventAdminRequest updateEventAdminRequest) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Event with id " + eventId + " not found"));
@@ -207,7 +207,7 @@ public class EventServiceImpl implements EventService {
             event.setAnnotation(updateEventAdminRequest.getAnnotation());
 
         if (updateEventAdminRequest.getCategory() != null) {
-            if (!featureClient.existsCategory(updateEventAdminRequest.getCategory())) {
+            if (!categoryClient.existsCategory(updateEventAdminRequest.getCategory())) {
                 throw new NotFoundException("Category with id " + updateEventAdminRequest.getCategory() + " not found");
             }
             event.setCategoryId(updateEventAdminRequest.getCategory());
@@ -261,7 +261,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    @Transactional(readOnly = false)
+    @Transactional
     public EventFullDto updateEvent(Long userId, Long eventId, UpdateEventUserRequest updateEventUserRequest) {
         if (!userClient.existsUser(userId)) {
             throw new NotFoundException("User with id " + userId + " not found");
@@ -280,7 +280,7 @@ public class EventServiceImpl implements EventService {
             event.setAnnotation(updateEventUserRequest.getAnnotation());
 
         if (updateEventUserRequest.getCategory() != null) {
-            if (!featureClient.existsCategory(updateEventUserRequest.getCategory())) {
+            if (!categoryClient.existsCategory(updateEventUserRequest.getCategory())) {
                 throw new NotFoundException("Category with id " + updateEventUserRequest.getCategory() + " not found");
             }
             event.setCategoryId(updateEventUserRequest.getCategory());
@@ -394,7 +394,7 @@ public class EventServiceImpl implements EventService {
     private Map<Long, CategoryDto> resolveCategories(List<Event> events) {
         List<Long> ids = events.stream().map(Event::getCategoryId).distinct().toList();
         if (ids.isEmpty()) return Map.of();
-        return featureClient.getCategories(ids).stream()
+        return categoryClient.getCategories(ids).stream()
                 .collect(Collectors.toMap(CategoryDto::getId, c -> c));
     }
 

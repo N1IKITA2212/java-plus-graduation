@@ -14,7 +14,7 @@ Spring Cloud microservices behind a single Gateway — and how to run and extend
                                              │ routes by path, via Eureka (lb://)
               ┌───────────────┬──────────────┼───────────────┬────────────────┐
               ▼               ▼              ▼               ▼                ▼
-        user-service    event-service   request-service  feature-service  stats-server
+        user-service    event-service   request-service  category-service  stats-server
        (users, follows)  (events)      (participation    (categories,     (hit/view
                                          requests)         compilations)    counters)
 
@@ -36,7 +36,7 @@ The original `main-service` monolith was split along its natural functional seam
 | `user-service` | users, follow/unfollow subscriptions | `/users/{id}`, `/users/{id}/subscriptions/**`, `/admin/users/**` |
 | `event-service` | events (create/browse/moderate) | `/events/**`, `/admin/events/**`, `/users/{id}/events/**` (except the `.../requests` sub-path) |
 | `request-service` | participation requests, including moderating requests for *someone else's* event | `/users/{id}/requests/**`, `/users/{id}/events/{eventId}/requests` |
-| `feature-service` | categories and curated compilations of events | `/categories/**`, `/admin/categories/**`, `/compilations/**`, `/admin/compilations/**` |
+| `category-service` | categories and curated compilations of events | `/categories/**`, `/admin/categories/**`, `/compilations/**`, `/admin/compilations/**` |
 
 The one non-obvious call is `GET/PATCH /users/{userId}/events/{eventId}/requests` (confirming or
 rejecting requests for an event you organize): even though the URL reads like an event-service
@@ -58,12 +58,12 @@ inter-service calls, regardless of N:
 | Caller → Callee | Purpose |
 |---|---|
 | event-service → user-service | resolve/validate the event's initiator |
-| event-service → feature-service | resolve/validate the event's category |
+| event-service → category-service | resolve/validate the event's category |
 | event-service → request-service | `confirmedRequests` counts for event listings |
 | event-service → stats-server | `views` counts (unchanged from before the split) |
 | request-service → event-service | participant limit / moderation flag / initiator / state, for create & confirm/reject |
 | request-service → user-service | existence checks |
-| feature-service → event-service | hydrate the event list embedded in a compilation |
+| category-service → event-service | hydrate the event list embedded in a compilation |
 
 Each service also exposes a small `/internal/**` API for exactly these calls (e.g.
 `GET /internal/users?ids=1,2,3`, `GET /internal/events/{id}`). It is **not** routed by the
@@ -77,7 +77,7 @@ core/
   user-service/        + user-client/     (users, subscriptions)
   event-service/        + event-client/    (events)
   request-service/      + request-client/  (participation requests)
-  feature-service/       + feature-client/  (categories, compilations)
+  category-service/       + category-client/  (categories, compilations)
 infra/
   discovery-server/    Eureka registry
   config-server/       centralized config (native profile, configs/{service}/application.yaml)
@@ -93,7 +93,7 @@ of the *other* services it calls — never its own, the same way `stats-server` 
 `stats-client`.
 
 Every service owns its own Postgres database (`user_db`, `event_db`, `request_db`,
-`feature_db`, plus the pre-existing `stats_db`) — no database is shared between services, and no
+`category_db`, plus the pre-existing `stats_db`) — no database is shared between services, and no
 foreign key crosses a service boundary.
 
 ## Running it
@@ -116,7 +116,7 @@ What happens when a dependency is unreachable depends on what the call is for:
 
 - **Enrichment reads degrade instead of failing.** If request-service is down, event listings show
   `confirmedRequests: 0` rather than erroring (this mirrors the assignment's own example). If
-  user-service or feature-service is down, event listings show a placeholder `"Unavailable"` name
+  user-service or category-service is down, event listings show a placeholder `"Unavailable"` name
   for the initiator/category instead of failing the whole list. If event-service is down,
   compilations simply show fewer (or no) events rather than 500ing.
 - **Writes that need cross-service validation fail cleanly (503), not with a stack trace.** You

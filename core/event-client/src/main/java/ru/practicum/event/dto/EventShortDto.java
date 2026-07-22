@@ -5,14 +5,14 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import ru.practicum.feature.dto.CategoryDto;
+import ru.practicum.category.dto.CategoryDto;
 import ru.practicum.user.dto.UserShortDto;
 
 import java.time.LocalDateTime;
 
 /**
  * Mirrors event-service's own (public-facing) EventShortDto field for field, so the JSON shape
- * feature-service embeds in CompilationDto.events is identical to what the Gateway returns from
+ * category-service embeds in CompilationDto.events is identical to what the Gateway returns from
  * GET /events - callers can't tell an event came via this bulk hydration path.
  */
 @Data

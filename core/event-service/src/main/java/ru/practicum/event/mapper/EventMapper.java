@@ -1,10 +1,10 @@
 package ru.practicum.event.mapper;
 
 import org.springframework.stereotype.Component;
+import ru.practicum.category.dto.CategoryDto;
 import ru.practicum.event.dto.EventFullDto;
 import ru.practicum.event.dto.EventShortDto;
 import ru.practicum.event.model.Event;
-import ru.practicum.feature.dto.CategoryDto;
 import ru.practicum.user.dto.UserShortDto;
 
 @Component

@@ -98,26 +98,26 @@ services:
       - POSTGRES_USER=event_db
       - POSTGRES_PASSWORD=12345
 
-  feature-service:
-    build: ./core/feature-service
-    image: feature-service:latest
-    container_name: feature-service
+  category-service:
+    build: ./core/category-service
+    image: category-service:latest
+    container_name: category-service
     restart: on-failure:5
     depends_on:
       - discovery-server
       - config-server
-      - feature-db
+      - category-db
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
 
-  feature-db:
+  category-db:
     image: postgres:16.1
-    container_name: feature-db
+    container_name: category-db
     ports:
       - "6545:5432"
     environment:
-      - POSTGRES_DB=feature_db
-      - POSTGRES_USER=feature_db
+      - POSTGRES_DB=category_db
+      - POSTGRES_USER=category_db
       - POSTGRES_PASSWORD=12345
 
   request-service:
