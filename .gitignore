@@ -23,3 +23,5 @@ target/
 *.ipr
 
 amplicode.xml
+
+.github
