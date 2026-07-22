@@ -1,5 +1,7 @@
 package ru.practicum.stats.client;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
@@ -16,6 +18,7 @@ import java.util.List;
 
 @Service
 public class StatsClient {
+    private static final Logger log = LoggerFactory.getLogger(StatsClient.class);
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final DiscoveryClient discoveryClient;
@@ -28,26 +31,35 @@ public class StatsClient {
     }
 
     public void hit(StatRequestDto dto) {
-        restClient().post()
-                .uri("/hit")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(dto)
-                .retrieve()
-                .toBodilessEntity();
+        try {
+            restClient().post()
+                    .uri("/hit")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(dto)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
+            log.warn("stats-server unavailable, dropping hit for uri={}", dto.getUri(), e);
+        }
     }
 
     public List<StatResponseDto> getStats(LocalDateTime start, LocalDateTime end,
                                           List<String> uris, boolean unique) {
-        return restClient().get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/stats")
-                        .queryParam("start", start.format(FORMATTER))
-                        .queryParam("end", end.format(FORMATTER))
-                        .queryParam("uris", uris)
-                        .queryParam("unique", unique)
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<StatResponseDto>>() {});
+        try {
+            return restClient().get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/stats")
+                            .queryParam("start", start.format(FORMATTER))
+                            .queryParam("end", end.format(FORMATTER))
+                            .queryParam("uris", uris)
+                            .queryParam("unique", unique)
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<StatResponseDto>>() {});
+        } catch (Exception e) {
+            log.warn("stats-server unavailable, defaulting stats to empty for uris={}", uris, e);
+            return List.of();
+        }
     }
 
     private RestClient restClient() {

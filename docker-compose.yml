@@ -1,16 +1,47 @@
 services:
+
+  discovery-server:
+    build: ./infra/discovery-server
+    image: discovery-server:latest
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build: ./infra/config-server
+    image: config-server:latest
+    container_name: config-server
+    depends_on:
+      - discovery-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+
+  gateway-server:
+    build: ./infra/gateway-server
+    image: gateway-server:latest
+    container_name: gateway-server
+    restart: on-failure:5
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-server
+      - config-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+
   stats-server:
     build: ./ewm-stats-service/stats-server
     image: stats-server:latest
     container_name: stats-server
+    restart: on-failure:5
     ports:
       - "9090:9090"
     depends_on:
+      - discovery-server
+      - config-server
       - stats-db
     environment:
-      - STATS_DB_URL=jdbc:postgresql://stats-db:5432/stats_db
-      - STATS_DB_USER=stats_db
-      - STATS_DB_PASSWORD=12345
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
 
   stats-db:
     image: postgres:16.1
@@ -22,26 +53,91 @@ services:
       - POSTGRES_USER=stats_db
       - POSTGRES_PASSWORD=12345
 
-  ewm-service:
-    build: ./ewm-main-service
-    image: ewm-main-service:latest
-    container_name: ewm-service
-    ports:
-      - "8080:8080"
+  user-service:
+    build: ./core/user-service
+    image: user-service:latest
+    container_name: user-service
+    restart: on-failure:5
     depends_on:
-      - ewm-db
+      - discovery-server
+      - config-server
+      - user-db
     environment:
-      - CLIENT_URL=http://stats-server:9090
-      - MAIN_DB_URL=jdbc:postgresql://ewm-db:5432/main_db
-      - MAIN_DB_USER=main_db
-      - MAIN_DB_PASSWORD=12345
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
 
-  ewm-db:
+  user-db:
     image: postgres:16.1
-    container_name: ewm-db
+    container_name: user-db
     ports:
-      - "6542:5432"
+      - "6543:5432"
     environment:
-      - POSTGRES_DB=main_db
-      - POSTGRES_USER=main_db
+      - POSTGRES_DB=user_db
+      - POSTGRES_USER=user_db
+      - POSTGRES_PASSWORD=12345
+
+  event-service:
+    build: ./core/event-service
+    image: event-service:latest
+    container_name: event-service
+    restart: on-failure:5
+    depends_on:
+      - discovery-server
+      - config-server
+      - event-db
+      - stats-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+
+  event-db:
+    image: postgres:16.1
+    container_name: event-db
+    ports:
+      - "6544:5432"
+    environment:
+      - POSTGRES_DB=event_db
+      - POSTGRES_USER=event_db
+      - POSTGRES_PASSWORD=12345
+
+  category-service:
+    build: ./core/category-service
+    image: category-service:latest
+    container_name: category-service
+    restart: on-failure:5
+    depends_on:
+      - discovery-server
+      - config-server
+      - category-db
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+
+  category-db:
+    image: postgres:16.1
+    container_name: category-db
+    ports:
+      - "6545:5432"
+    environment:
+      - POSTGRES_DB=category_db
+      - POSTGRES_USER=category_db
+      - POSTGRES_PASSWORD=12345
+
+  request-service:
+    build: ./core/request-service
+    image: request-service:latest
+    container_name: request-service
+    restart: on-failure:5
+    depends_on:
+      - discovery-server
+      - config-server
+      - request-db
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+
+  request-db:
+    image: postgres:16.1
+    container_name: request-db
+    ports:
+      - "6546:5432"
+    environment:
+      - POSTGRES_DB=request_db
+      - POSTGRES_USER=request_db
       - POSTGRES_PASSWORD=12345
