@@ -1,5 +1,5 @@
 app:
-  name: feature-service
+  name: category-service
 
 spring:
   jpa:

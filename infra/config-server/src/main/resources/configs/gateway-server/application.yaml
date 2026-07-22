@@ -25,8 +25,8 @@ spring:
           uri: lb://request-service
           predicates:
             - Path=/users/*/requests/**
-        - id: feature-service
-          uri: lb://feature-service
+        - id: category-service
+          uri: lb://category-service
           predicates:
             - Path=/admin/categories/**,/categories/**,/admin/compilations/**,/compilations/**
         - id: user-service-subscriptions

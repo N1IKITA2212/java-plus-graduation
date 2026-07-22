@@ -8,7 +8,7 @@ import ru.practicum.feature.dto.CategoryDto;
 
 import java.util.List;
 
-@FeignClient(name = "feature-service", path = "/internal/categories", fallback = FeatureClientFallback.class)
+@FeignClient(name = "category-service", path = "/internal/categories", fallback = FeatureClientFallback.class)
 public interface FeatureClient {
 
     @GetMapping
